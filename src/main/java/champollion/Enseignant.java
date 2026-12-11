@@ -1,12 +1,16 @@
 package champollion;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Un enseignant est caractérisé par les informations suivantes : son nom, son adresse email, et son service prévu,
  * et son emploi du temps.
  */
 public class Enseignant extends Personne {
 
-    // TODO : rajouter les autres méthodes présentes dans le diagramme UML
+    private final List<ServicePrevu> enseignements = new ArrayList<>();
+    private final List<Intervention> interventionsPlanifiees = new ArrayList<>();
 
     public Enseignant(String nom, String email) {
         super(nom, email);
@@ -21,8 +25,11 @@ public class Enseignant extends Personne {
      *
      */
     public int heuresPrevues() {
-        // TODO: Implémenter cette méthode
-        throw new UnsupportedOperationException("Pas encore implémenté");
+        double total = 0;
+        for (ServicePrevu service : enseignements) {
+            total += equivalentTD(service);
+        }
+        return (int) Math.round(total);
     }
 
     /**
@@ -35,8 +42,13 @@ public class Enseignant extends Personne {
      *
      */
     public int heuresPrevuesPourUE(UE ue) {
-        // TODO: Implémenter cette méthode
-        throw new UnsupportedOperationException("Pas encore implémenté");
+        double total = 0;
+        for (ServicePrevu service : enseignements) {
+            if (service.getUe() == ue) {
+                total += equivalentTD(service);
+            }
+        }
+        return (int) Math.round(total);
     }
 
     /**
@@ -48,8 +60,50 @@ public class Enseignant extends Personne {
      * @param volumeTP le volume d'heures de TP
      */
     public void ajouteEnseignement(UE ue, int volumeCM, int volumeTD, int volumeTP) {
-        // TODO: Implémenter cette méthode
-        throw new UnsupportedOperationException("Pas encore implémenté");
+        for (ServicePrevu service : enseignements) {
+            if (service.getUe() == ue) {
+                service.setVolumeCM(service.getVolumeCM() + volumeCM);
+                service.setVolumeTD(service.getVolumeTD() + volumeTD);
+                service.setVolumeTP(service.getVolumeTP() + volumeTP);
+                return;
+            }
+        }
+        enseignements.add(new ServicePrevu(ue, volumeCM, volumeTD, volumeTP));
     }
 
+    public boolean enSousService() {
+        return heuresPrevues() < 192;
+    }
+
+    public void ajouteIntervention(Intervention inter) {
+        if (inter.getDuree() > resteAPlanifier(inter.getMatiere(), inter.getType())) {
+            throw new IllegalArgumentException("Le service prévu est dépassé");
+        }
+        interventionsPlanifiees.add(inter);
+    }
+
+    public int resteAPlanifier(UE ue, TypeIntervention type) {
+        int reste = 0;
+        for (ServicePrevu service : enseignements) {
+            if (service.getUe() == ue) {
+                if (type == TypeIntervention.CM) {
+                    reste += service.getVolumeCM();
+                } else if (type == TypeIntervention.TD) {
+                    reste += service.getVolumeTD();
+                } else {
+                    reste += service.getVolumeTP();
+                }
+            }
+        }
+        for (Intervention inter : interventionsPlanifiees) {
+            if (inter.getMatiere() == ue && inter.getType() == type && !inter.isAnnulee()) {
+                reste -= inter.getDuree();
+            }
+        }
+        return reste;
+    }
+
+    private double equivalentTD(ServicePrevu service) {
+        return 1.5 * service.getVolumeCM() + service.getVolumeTD() + 0.75 * service.getVolumeTP();
+    }
 }
